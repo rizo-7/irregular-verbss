@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Verb Table Master</title>
+    <style>
+        :root {
+            --primary: #6366F1;
+            --success: #10B981;
+            --error: #EF4444;
+            --bg: #F1F5F9;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            touch-action: manipulation;
+        }
+
+        #quiz-app {
+            background: white;
+            width: 95%;
+            max-width: 500px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        /* Table Styling */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 5px;
+            margin: 20px 0;
+            table-layout: fixed;
+        }
+
+        th {
+            background: #E2E8F0;
+            padding: 10px;
+            border-radius: 8px;
+            color: #475569;
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 15px 5px;
+            background: #F8FAFC;
+            border: 2px solid #E2E8F0;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1E293B;
+        }
+
+        .missing {
+            background: #FEF3C7;
+            border: 2px dashed #F59E0B;
+            color: #D97706;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .choice-btn {
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: 2px solid #E2E8F0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .choice-btn:active { transform: scale(0.96); background: #F1F5F9; }
+
+        .hidden { display: none; }
+        #feedback { height: 25px; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-app">
+    <div id="game-zone">
+        <div id="counter" style="color: #94A3B8; font-weight: bold;">1 / 20</div>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>V1 (Present)</th>
+                    <th>V2 (Past)</th>
+                    <th>V3 (Participle)</th>
+                </tr>
+            </thead>
+            <tbody id="verb-table-body">
+                </tbody>
+        </table>
+
+        <div style="color: #64748B; font-weight: 500;">Select the missing word:</div>
+        
+        <div class="options-grid" id="choices"></div>
+        <div id="feedback"></div>
+    </div>
+
+    <div id="result-screen" class="hidden">
+        <h2 style="color: var(--primary);">Practice Complete!</h2>
+        <div id="final-score" style="font-size: 3.5rem; font-weight: 900;">0%</div>
+        <button class="choice-btn" style="width: 100%; background: var(--primary); color: white; margin-top: 20px;" id="restart">Try Again</button>
+    </div>
+</div>
+
+<script>
+    const examVerbs = [
+        { v1: "Go", v2: "Went", v3: "Gone", miss: 2, options: ["Gone", "Went", "Goed", "Goned"] },
+        { v1: "Eat", v2: "Ate", v3: "Eaten", miss: 1, options: ["Eaten", "Ate", "Eat", "Eated"] },
+        { v1: "Write", v2: "Wrote", v3: "Written", miss: 2, options: ["Wrote", "Written", "Writed", "Writen"] },
+        { v1: "Be", v2: "Was/Were", v3: "Been", miss: 1, options: ["Was/Were", "Been", "Beed", "Wasen"] },
+        { v1: "See", v2: "Saw", v3: "Seen", miss: 2, options: ["Seen", "Saw", "Seed", "Sawn"] },
+        { v1: "Do", v2: "Did", v3: "Done", miss: 1, options: ["Done", "Did", "Doed", "Does"] },
+        { v1: "Give", v2: "Gave", v3: "Given", miss: 2, options: ["Given", "Gave", "Gived", "Givven"] },
+        { v1: "Come", v2: "Came", v3: "Come", miss: 1, options: ["Came", "Come", "Comed", "Camen"] },
+        { v1: "Speak", v2: "Spoke", v3: "Spoken", miss: 1, options: ["Spoken", "Spoke", "Speaked", "Spak"] },
+        { v1: "Take", v2: "Took", v3: "Taken", miss: 2, options: ["Took", "Taken", "Taked", "Takken"] },
+        { v1: "Make", v2: "Made", v3: "Made", miss: 1, options: ["Made", "Maked", "Mad", "Maden"] },
+        { v1: "Know", v2: "Knew", v3: "Known", miss: 1, options: ["Knew", "Known", "Knowed", "Knaw"] },
+        { v1: "Drink", v2: "Drank", v3: "Drunk", miss: 1, options: ["Drank", "Drunk", "Drinked", "Dronk"] },
+        { v1: "Swim", v2: "Swam", v3: "Swum", miss: 2, options: ["Swam", "Swum", "Swimed", "Swom"] },
+        { v1: "Think", v2: "Thought", v3: "Thought", miss: 1, options: ["Thought", "Thinked", "Thaught", "Thoughten"] },
+        { v1: "Run", v2: "Ran", v3: "Run", miss: 1, options: ["Ran", "Run", "Ranned", "Runned"] },
+        { v1: "Buy", v2: "Bought", v3: "Bought", miss: 1, options: ["Bought", "Buyed", "Boughten", "Baught"] },
+        { v1: "Sleep", v2: "Slept", v3: "Slept", miss: 2, options: ["Sleeped", "Slept", "Slepen", "Sleept"] },
+        { v1: "Begin", v2: "Began", v3: "Begun", miss: 2, options: ["Began", "Begun", "Begined", "Begon"] },
+        { v1: "Find", v2: "Found", v3: "Found", miss: 1, options: ["Found", "Finded", "Fond", "Founden"] }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let locked = false;
+
+    function init() {
+        current = 0;
+        score = 0;
+        document.getElementById('game-zone').classList.remove('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        loadStep();
+    }
+
+    function loadStep() {
+        locked = false;
+        const app = document.getElementById('quiz-app');
+        app.style.background = "white";
+        document.getElementById('feedback').innerText = "";
+        
+        const q = examVerbs[current];
+        document.getElementById('counter').innerText = `${current + 1} / ${examVerbs.length}`;
+        
+        // Build Table Row
+        const tbody = document.getElementById('verb-table-body');
+        const vFields = [q.v1, q.v2, q.v3];
+        
+        let rowHtml = "<tr>";
+        vFields.forEach((val, index) => {
+            if (index === q.miss) {
+                rowHtml += `<td class="missing">?</td>`;
+            } else {
+                rowHtml += `<td>${val}</td>`;
+            }
+        });
+        rowHtml += "</tr>";
+        tbody.innerHTML = rowHtml;
+
+        // Build Options
+        const choicesDiv = document.getElementById('choices');
+        choicesDiv.innerHTML = '';
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.innerText = opt;
+            btn.addEventListener('click', () => check(opt));
+            choicesDiv.appendChild(btn);
+        });
+    }
+
+    function check(choice) {
+        if (locked) return;
+        locked = true;
+
+        const q = examVerbs[current];
+        const correct = [q.v1, q.v2, q.v3][q.miss];
+        const isRight = choice.trim().toLowerCase() === correct.toLowerCase();
+
+        const app = document.getElementById('quiz-app');
+        if (isRight) {
+            score++;
+            app.style.background = "#D1FAE5";
+            document.getElementById('feedback').style.color = "var(--success)";
+            document.getElementById('feedback').innerText = "Correct!";
+        } else {
+            app.style.background = "#FEE2E2";
+            document.getElementById('feedback').style.color = "var(--error)";
+            document.getElementById('feedback').innerText = `Answer was: ${correct}`;
+        }
+
+        setTimeout(() => {
+            current++;
+            if (current < examVerbs.length) {
+                loadStep();
+            } else {
+                finish();
+            }
+        }, 1000);
+    }
+
+    function finish() {
+        document.getElementById('game-zone').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        const perc = Math.round((score / examVerbs.length) * 100);
+        document.getElementById('final-score').innerText = perc + "%";
+    }
+
+    document.getElementById('restart').addEventListener('click', init);
+    init();
+</script>
+</body>
+</html>
